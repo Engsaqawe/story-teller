@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Search Results – Sheekeeye.com{% endblock %}
+
+{% block content %}
+<section class="stories-section" style="padding-top: 6rem; min-height: 80vh;">
+    <div class="container">
+        <h1 class="section-title">
+            <span class="lang-som">Natiijada raadinta: <span class="gold">"{{ query }}"</span></span>
+            <span class="lang-eng" style="display: none;">Search results for: <span class="gold">"{{ query }}"</span></span>
+        </h1>
+
+        {% if stories %}
+        <div class="card-grid">
+            {% for story in stories %}
+            <div class="story-card glass-card float-animation">
+                <div class="card-img">
+                    {% if story.category %}
+                        <div class="category-badge">
+                            <span class="lang-som">{{ story.category.name_som }}</span>
+                            <span class="lang-eng" style="display: none;">{{ story.category.name_eng }}</span>
+                        </div>
+                    {% endif %}
+                    {% if story.image and story.image.startswith('http') %}
+                        <img src="{{ story.image }}" alt="{{ story.title_eng }}">
+                    {% elif story.image %}
+                        <img src="{{ url_for('static', filename='uploads/' + story.image) }}" alt="{{ story.title_eng }}">
+                    {% else %}
+                        <img src="https://images.unsplash.com/photo-1519681393784-d120267933ba?w=600&auto=format" alt="{{ story.title_eng }}">
+                    {% endif %}
+                    
+                    <!-- Social Interaction Overlay -->
+                    <div class="social-actions">
+                        <button class="action-btn fav-btn" data-id="{{ story.id }}" title="Favorite">
+                            <i class="far fa-heart"></i>
+                        </button>
+                        <button class="action-btn save-btn" data-id="{{ story.id }}" title="Save">
+                            <i class="far fa-bookmark"></i>
+                        </button>
+                        <button class="action-btn download-btn" data-id="{{ story.id }}" title="Download">
+                            <i class="fas fa-download"></i>
+                        </button>
+                    </div>
+
+                    <div class="card-overlay">
+                        <p class="excerpt">
+                            <span class="lang-som">{{ story.excerpt_som or story.content_som[:80] }}…</span>
+                            <span class="lang-eng" style="display: none;">{{ story.excerpt_eng or story.content_eng[:80] }}…</span>
+                        </p>
+                    </div>
+                </div>
+                <div class="card-content">
+                    <h3>
+                        <span class="lang-som">{{ story.title_som }}</span>
+                        <span class="lang-eng" style="display: none;">{{ story.title_eng }}</span>
+                    </h3>
+                    <a href="{{ url_for('public.story_detail', story_id=story.id) }}" class="read-more">
+                        <span class="lang-som">Akhri &rarr;</span>
+                        <span class="lang-eng" style="display: none;">Read &rarr;</span>
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div style="text-align: center; margin-top: 4rem;">
+            <p class="hero-sub" style="color: var(--deep-ocean);">
+                <span class="lang-som">Wax natiijo ah lama helin. Isku day kelmad kale.</span>
+                <span class="lang-eng" style="display: none;">No results found. Try a different keyword.</span>
+            </p>
+            <a href="{{ url_for('public.home') }}" class="btn-gold" style="margin-top: 2rem;">
+                <span class="lang-som">Ku laabo hoyga</span>
+                <span class="lang-eng" style="display: none;">Back to home</span>
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

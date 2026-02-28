@@ -1,0 +1,98 @@
+{% extends "base_admin.html" %}
+
+{% block content %}
+<div class="card">
+    <h1>Edit Story: {{ story.title_eng }}</h1>
+    <form id="storyForm" method="POST" enctype="multipart/form-data">
+        {{ form.hidden_tag() }}
+        
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            <div>
+                {{ form.title_som.label }}
+                {{ form.title_som() }}
+            </div>
+            <div>
+                {{ form.title_eng.label }}
+                {{ form.title_eng() }}
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            <div>
+                {{ form.excerpt_som.label }}
+                {{ form.excerpt_som(rows=3) }}
+            </div>
+            <div>
+                {{ form.excerpt_eng.label }}
+                {{ form.excerpt_eng(rows=3) }}
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            <div>
+                {{ form.content_som.label }}
+                {{ form.content_som(rows=10) }}
+            </div>
+            <div>
+                {{ form.content_eng.label }}
+                {{ form.content_eng(rows=10) }}
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;">
+            <div>
+                {{ form.category_id.label }}
+                {{ form.category_id() }}
+            </div>
+            <div>
+                {{ form.status.label }}
+                {{ form.status() }}
+            </div>
+            <div>
+                {{ form.image.label }}
+                {{ form.image() }}
+                {% if story.image %}
+                    <p style="font-size: 12px; color: #666; margin-top: 5px;">Current image: {{ story.image }}</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div style="margin-top: 30px;">
+            <button type="submit" class="btn btn-primary" style="width: 200px;">Update Story</button>
+            <a href="{{ url_for('admin.manage_stories') }}" class="btn card" style="width: 150px; text-align: center; margin-left: 10px;">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('nav-stories').classList.add('active');
+    
+    document.getElementById('storyForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const formData = new FormData(this);
+        
+        fetch(window.location.href, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                alert(data.message);
+                window.location.href = "{{ url_for('admin.manage_stories') }}";
+            } else {
+                alert("Error updating story.");
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            alert("An unexpected error occurred.");
+        });
+    });
+</script>
+{% endblock %}

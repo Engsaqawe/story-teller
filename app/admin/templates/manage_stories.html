@@ -1,0 +1,81 @@
+{% extends "base_admin.html" %}
+
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h1>Manage Stories</h1>
+        <a href="{{ url_for('admin.add_story') }}" class="btn btn-primary"><i class="fas fa-plus"></i> Add New Story</a>
+    </div>
+
+    <div class="table-responsive">
+        <table style="width: 100%; border-collapse: collapse;">
+            <thead>
+                <tr style="border-bottom: 2px solid #eee; text-align: left;">
+                    <th style="padding: 10px;">ID</th>
+                    <th style="padding: 10px;">Title (Eng)</th>
+                    <th style="padding: 10px;">Category</th>
+                    <th style="padding: 10px;">Status</th>
+                    <th style="padding: 10px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for story in stories.items %}
+                <tr style="border-bottom: 1px solid #eee;">
+                    <td style="padding: 10px;">{{ story.id }}</td>
+                    <td style="padding: 10px;">{{ story.title_eng }}</td>
+                    <td style="padding: 10px;">{{ story.category.name_eng if story.category else 'None' }}</td>
+                    <td style="padding: 10px;">
+                        <span class="badge badge-{{ story.status }}">
+                            {{ story.status|capitalize }}
+                        </span>
+                    </td>
+                    <td style="padding: 10px;">
+                        <a href="{{ url_for('admin.edit_story', story_id=story.id) }}" class="btn btn-primary btn-small" style="padding: 5px 10px; font-size: 12px;">Edit</a>
+                        <button class="btn btn-danger btn-small btn-delete" data-id="{{ story.id }}" style="padding: 5px 10px; font-size: 12px;">Delete</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    <div style="margin-top: 30px; display: flex; gap: 10px; justify-content: center;">
+        {% for page_num in stories.iter_pages() %}
+            {% if page_num %}
+                <a href="{{ url_for('admin.manage_stories', page=page_num) }}" class="btn {% if page_num == stories.page %}btn-primary{% else %}card{% endif %}" style="padding: 8px 15px;">{{ page_num }}</a>
+            {% else %}
+                <span>...</span>
+            {% endif %}
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('nav-stories').classList.add('active');
+
+    document.addEventListener('click', function(e) {
+        if (e.target.classList.contains('btn-delete')) {
+            const id = e.target.dataset.id;
+            if (confirm('Are you sure you want to delete this story?')) {
+                fetch(`/control-panel-8392/delete-story/${id}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        location.reload();
+                    } else {
+                        alert('Error deleting story.');
+                    }
+                });
+            }
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+
+{% block title %}{{ story.title_eng }} – Sheekeeye.com{% endblock %}
+
+{% block content %}
+    <main class="story-page" 
+          data-authenticated="{{ 'true' if current_user.is_authenticated else 'false' }}" 
+          data-login-url="{{ url_for('public.login') }}">
+        
+        <div class="container story-container">
+            <!-- Story Header & Image -->
+            <div class="story-featured-img" data-aos="fade-down">
+                {% if story.image and story.image.startswith('http') %}
+                    <img src="{{ story.image }}" alt="{{ story.title_eng }}">
+                {% elif story.image %}
+                    <img src="{{ url_for('static', filename='uploads/' + story.image) }}" alt="{{ story.title_eng }}">
+                {% else %}
+                    <img src="https://images.unsplash.com/photo-1519681393784-d120267933ba?w=800&auto=format" alt="{{ story.title_eng }}">
+                {% endif %}
+            </div>
+
+            <div class="story-header" data-aos="fade-up">
+                <div class="story-category">
+                    {% if story.category %}
+                        <span class="lang-som">{{ story.category.name_som }}</span>
+                        <span class="lang-eng" style="display: none;">{{ story.category.name_eng }}</span>
+                    {% endif %}
+                </div>
+                <h1 class="story-title">
+                    <span class="lang-som">{{ story.title_som }}</span>
+                    <span class="lang-eng" style="display: none;">{{ story.title_eng }}</span>
+                </h1>
+            </div>
+
+            <!-- Story Content -->
+            <div class="story-content glass-card premium-typography" data-aos="fade-up">
+                <div class="lang-som story-text-body dropcap">
+                    {{ story.content_som|safe }}
+                </div>
+                <div class="lang-eng story-text-body dropcap" style="display: none;">
+                    {{ story.content_eng|safe }}
+                </div>
+            </div>
+
+            <!-- Interaction Bar -->
+            <div class="story-interaction-bar glass-card" data-aos="fade-up">
+                <div class="interact-actions">
+                    <button class="action-btn fav-btn" data-id="{{ story.id }}" title="Favorite">
+                        <i class="far fa-heart"></i>
+                    </button>
+                    <button class="action-btn save-btn" data-id="{{ story.id }}" title="Save">
+                        <i class="far fa-bookmark"></i>
+                    </button>
+                    <button class="action-btn download-btn" data-id="{{ story.id }}" title="Download PDF">
+                        <i class="fas fa-download"></i>
+                    </button>
+                    <button id="storyLangToggle" class="btn-gold btn-small">
+                        <i class="fas fa-language"></i>
+                        <span class="lang-som">English</span>
+                        <span class="lang-eng" style="display: none;">Soomaali</span>
+                    </button>
+                </div>
+                
+                <div class="participation-stats">
+                    <button class="interact-btn like-btn" data-id="{{ story.id }}">
+                        <i class="fas fa-thumbs-up"></i>
+                        <span class="count">{{ story.interactions|selectattr('is_dislike', 'equalto', False)|list|length }}</span>
+                    </button>
+                    <button class="interact-btn dislike-btn" data-id="{{ story.id }}">
+                        <i class="fas fa-thumbs-down"></i>
+                        <span class="count">{{ story.interactions|selectattr('is_dislike', 'equalto', True)|list|length }}</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- COMMENTS SECTION -->
+            <section class="comments-section" data-aos="fade-up">
+                <h3 class="section-title small">
+                    <span class="lang-som">Ra'yiga Akhristayaasha</span>
+                    <span class="lang-eng" style="display: none;">Reader Comments</span>
+                    <span class="comment-count">({{ story.comments|length }})</span>
+                </h3>
+
+                {% if current_user.is_authenticated %}
+                <form action="{{ url_for('interaction.add_comment', story_id=story.id) }}" method="POST" class="comment-form glass-card">
+                    <textarea name="content" placeholder="Sidee kula tahay sheekadan? / What do you think about this story?" required></textarea>
+                    <button type="submit" class="btn-gold btn-small btn-shine">Post Comment</button>
+                </form>
+                {% else %}
+                <div class="login-prompt glass-card">
+                    <p>Fadlan <a href="{{ url_for('public.login') }}">soo gal</a> si aad ra'yigaaga u dhiibato. / Please <a href="{{ url_for('public.login') }}">login</a> to leave a comment.</p>
+                </div>
+                {% endif %}
+
+                <div class="comments-list">
+                    {% for comment in story.comments|sort(attribute='created_at', reverse=True) %}
+                    <div class="comment-item glass-card {% if loop.index > 3 %}hidden-comment{% endif %}" 
+                         data-aos="fade-up"
+                         {% if loop.index > 3 %}style="display: none;"{% endif %}>
+                        <div class="comment-meta">
+                            <span class="comment-user">{{ comment.user.username }}</span>
+                            <span class="comment-date">{{ comment.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+                        </div>
+                        <div class="comment-content">
+                            {{ comment.content }}
+                        </div>
+                    </div>
+                    {% else %}
+                    <p class="no-comments">No comments yet. Be the first to share your thoughts!</p>
+                    {% endfor %}
+                </div>
+
+                {% if story.comments|length > 3 %}
+                <div style="text-align: center; margin-top: 20px;">
+                    <button id="toggleCommentsBtn" class="btn-gold btn-small">
+                        <span class="lang-som">Arag dhammaan faallooyinka</span>
+                        <span class="lang-eng" style="display: none;">See all comments</span>
+                    </button>
+                </div>
+                {% endif %}
+            </section>
+
+            <!-- RELATED STORIES -->
+            {% if related %}
+            <section class="related-stories">
+                <h2 class="section-title small" data-aos="fade-right">
+                    <span class="lang-som">Sheekooyin la mid ah</span>
+                    <span class="lang-eng" style="display: none;">You might also like</span>
+                </h2>
+                <div class="card-grid mini-grid">
+                    {% for rel in related %}
+                    <div class="story-card glass-card" data-aos="fade-up" data-aos-delay="{{ loop.index * 100 }}">
+                        <div class="card-img">
+                            {% if rel.image and rel.image.startswith('http') %}
+                                <img src="{{ rel.image }}" alt="{{ rel.title_eng }}">
+                            {% elif rel.image %}
+                                <img src="{{ url_for('static', filename='uploads/' + rel.image) }}" alt="{{ rel.title_eng }}">
+                            {% else %}
+                                <img src="https://images.unsplash.com/photo-1519681393784-d120267933ba?w=600&auto=format" alt="{{ rel.title_eng }}">
+                            {% endif %}
+                        </div>
+                        <div class="card-content">
+                            <h4>
+                                <span class="lang-som">{{ rel.title_som }}</span>
+                                <span class="lang-eng" style="display: none;">{{ rel.title_eng }}</span>
+                            </h4>
+                            <a href="{{ url_for('public.story_detail', story_id=rel.id) }}" class="read-more">
+                                <span class="lang-som">Akhri &rarr;</span>
+                                <span class="lang-eng" style="display: none;">Read &rarr;</span>
+                            </a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+            {% endif %}
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Data from main container
+            const pageData = document.querySelector('.story-page');
+            const isAuthenticated = pageData.dataset.authenticated === 'true';
+            const loginUrl = pageData.dataset.loginUrl;
+
+            // Like/Dislike logic
+            const interactButtons = document.querySelectorAll('.interact-btn');
+            
+            interactButtons.forEach(btn => {
+                btn.addEventListener('click', async function() {
+                    if (!isAuthenticated) {
+                        window.location.href = loginUrl;
+                        return;
+                    }
+                    
+                    const isLike = this.classList.contains('like-btn');
+                    const storyId = this.dataset.id;
+                    const endpoint = isLike ? `/like/${storyId}` : `/dislike/${storyId}`;
+                    
+                    try {
+                        const response = await fetch(endpoint, {
+                            method: 'POST',
+                            headers: {
+                                'X-Requested-With': 'XMLHttpRequest'
+                            }
+                        });
+                        const data = await response.json();
+                        
+                        if (data.success) {
+                            // Update counts
+                            const likeBtn = document.querySelector('.like-btn');
+                            const dislikeBtn = document.querySelector('.dislike-btn');
+                            
+                            likeBtn.querySelector('.count').textContent = data.likes_count;
+                            dislikeBtn.querySelector('.count').textContent = data.dislikes_count;
+                            
+                            // Update active states
+                            if (isLike) {
+                                if (data.liked) {
+                                    likeBtn.classList.add('active');
+                                    dislikeBtn.classList.remove('active');
+                                } else {
+                                    likeBtn.classList.remove('active');
+                                }
+                            } else {
+                                if (data.disliked) {
+                                    dislikeBtn.classList.add('active');
+                                    likeBtn.classList.remove('active');
+                                } else {
+                                    dislikeBtn.classList.remove('active');
+                                }
+                            }
+                        }
+                    } catch (error) {
+                        console.error('Error:', error);
+                    }
+                });
+            });
+
+            // Toggle Comments logic
+            const toggleCommentsBtn = document.getElementById('toggleCommentsBtn');
+            const hiddenComments = document.querySelectorAll('.hidden-comment');
+            let commentsExpanded = false;
+
+            if (toggleCommentsBtn) {
+                toggleCommentsBtn.addEventListener('click', function() {
+                    commentsExpanded = !commentsExpanded;
+                    hiddenComments.forEach(comment => {
+                        comment.style.display = commentsExpanded ? 'block' : 'none';
+                        if (commentsExpanded) comment.classList.add('aos-animate');
+                    });
+
+                    const somSpan = this.querySelector('.lang-som');
+                    const engSpan = this.querySelector('.lang-eng');
+
+                    if (commentsExpanded) {
+                        somSpan.textContent = 'Arag wax yar';
+                        engSpan.textContent = 'See less';
+                    } else {
+                        somSpan.textContent = 'Arag dhammaan faallooyinka';
+                        engSpan.textContent = 'See all comments';
+                    }
+
+                    if (typeof AOS !== 'undefined') AOS.refresh();
+                });
+            }
+            
+            // Download tracking
+            const downloadBtn = document.querySelector('.download-btn');
+            if (downloadBtn) {
+                downloadBtn.addEventListener('click', async function() {
+                    const storyId = this.dataset.id;
+                    try {
+                        await fetch(`/download-track/${storyId}`, {
+                            method: 'POST',
+                            headers: {
+                                'X-Requested-With': 'XMLHttpRequest'
+                            }
+                        });
+                        console.log('Download tracked');
+                    } catch (error) {
+                        console.error('Error tracking download:', error);
+                    }
+                });
+            }
+        });
+    </script>
+{% endblock %}

@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Sheekeeye.com – Stories from the soul{% endblock %}</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- AOS -->
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <!-- jsPDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <!-- NAVBAR -->
+    <nav class="navbar glass-nav">
+        <div class="container nav-container">
+            <a href="{{ url_for('public.home') }}" class="logo-link logo-text-only">
+                Sheekeeye.com
+            </a>
+            
+            <button class="mobile-menu-btn" id="mobileMenuBtn">
+                <i class="fas fa-bars"></i>
+            </button>
+
+            <div class="nav-right" id="navRight">
+                <div class="theme-switcher">
+                    <button class="theme-btn" data-theme="light" title="Light Mode"><i class="fas fa-sun"></i></button>
+                    <button class="theme-btn" data-theme="dark" title="Dark Mode"><i class="fas fa-moon"></i></button>
+                    <button class="theme-btn" data-theme="dark-blue" title="Dark Blue"><i class="fas fa-palette"></i></button>
+                </div>
+                <!-- Compact Language Toggle -->
+                <button id="mainLangToggle" class="lang-toggle-compact" title="Switch Language">
+                    <div class="lang-switch-inner">
+                        <span class="lang-label" id="activeLangLabel">SO</span>
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+                </button>
+                <div class="nav-actions">
+                    <button id="viewFavoritesBtn" class="nav-icon-btn" title="Gabaahyada (Favorites)">
+                        <i class="fas fa-heart"></i>
+                        <span class="count-badge" id="favCount">0</span>
+                    </button>
+                    <button id="viewSavedBtn" class="nav-icon-btn" title="Keydka (Saved)">
+                        <i class="fas fa-bookmark"></i>
+                        <span class="count-badge" id="saveCount">0</span>
+                    </button>
+                    
+                    {% if current_user.is_authenticated %}
+                        <div class="user-profile">
+                            <button class="nav-icon-btn profile-btn" title="{{ current_user.full_name }}">
+                                <i class="fas fa-user-circle"></i>
+                                <span class="user-name-label">{{ current_user.username }}</span>
+                            </button>
+                            <div class="profile-dropdown glass-card">
+                                <a href="{{ url_for('public.logout') }}" class="dropdown-item">
+                                    <i class="fas fa-sign-out-alt"></i> Logout
+                                </a>
+                                {% if current_user.is_admin %}
+                                    <a href="{{ url_for('admin.dashboard') }}" class="dropdown-item">
+                                        <i class="fas fa-lock"></i> Admin
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% else %}
+                        <a href="{{ url_for('public.login') }}" class="nav-icon-btn" title="Login">
+                            <i class="fas fa-sign-in-alt"></i>
+                        </a>
+                    {% endif %}
+                </div>
+                <a href="#" style="text-decoration: none;" class="nav-icon-btn header-read-books" title="Aqriso Buugaag | Read Books">
+                    <i class="fas fa-book-reader"></i>
+                    <span class="lang-som">Aqriso Buugaag</span>
+                    <span class="lang-eng" style="display: none; text-decoration: none;">Read Books</span>
+                </a>
+                <button id="randomStoryBtn" class="btn-gold btn-small btn-shine">
+                    <i class="fas fa-shuffle"></i>
+                    <span class="lang-som">Sheeko kadis ah</span>
+                    <span class="lang-eng" style="display: none;">Random story</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    {% block content %}{% endblock %}
+
+    <!-- SIDE PANEL (Favorites/Saved) -->
+    <div id="sidePanel" class="side-panel">
+        <div class="panel-header glass-card">
+            <h3 id="panelTitle">
+                <span class="lang-som">Liiskaaga</span>
+                <span class="lang-eng" style="display: none;">Your Collection</span>
+            </h3>
+            <button id="closePanelBtn" class="close-btn"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="panel-content" id="panelContent">
+            <!-- Items injected via JS -->
+            <div class="empty-state">
+                <i class="fas fa-layer-group"></i>
+                <p>
+                    <span class="lang-som">Wali waxba kuma jiraan.</span>
+                    <span class="lang-eng" style="display: none;">Nothing here yet.</span>
+                </p>
+            </div>
+        </div>
+    </div>
+    <div id="panelOverlay" class="panel-overlay"></div>
+
+    <!-- PREMIUM FOOTER -->
+    <footer class="site-footer" data-aos="fade-up" data-aos-duration="800">
+        <div class="container">
+            <div class="footer-grid">
+                <!-- Brand Col -->
+                <div class="footer-col brand-col">
+                    <div class="footer-logo">Sheekeeye.com</div>
+                    <p class="footer-description">
+                        <span class="lang-som">Hanti dhaqameed oo sheekooyinka afka Soomaaliga lagu ilaaliyo.</span>
+                        <span class="lang-eng" style="display: none;">Preserving Somali oral heritage through timeless stories.</span>
+                    </p>
+                    <div class="cultural-quote">
+                        <i class="fas fa-feather-alt gold-icon"></i>
+                        <span class="lang-som">"Sheeko kasta waa dahab."</span>
+                        <span class="lang-eng" style="display: none;">"Every story is gold."</span>
+                    </div>
+                </div>
+
+                <!-- Quick Links -->
+                <div class="footer-col links-col">
+                    <h4 class="footer-title">
+                        <span class="lang-som">Xiriirinta Degdegga</span>
+                        <span class="lang-eng" style="display: none;">Quick Links</span>
+                    </h4>
+                    <ul class="footer-links">
+                        <li><a href="{{ url_for('public.home') }}" class="footer-link"><span class="lang-som">Bogga Hore</span><span class="lang-eng" style="display: none;">Home</span></a></li>
+                        <li><a href="{{ url_for('public.home') }}#stories" class="footer-link"><span class="lang-som">Sheekooyinka</span><span class="lang-eng" style="display: none;">All Stories</span></a></li>
+                        <li><a href="{{ url_for('public.home') }}#featured" class="footer-link"><span class="lang-som">Sheekooyinka Caanka</span><span class="lang-eng" style="display: none;">Featured Stories</span></a></li>
+                    </ul>
+                </div>
+
+                <!-- Categories -->
+                <div class="footer-col categories-col">
+                    <h4 class="footer-title">
+                        <span class="lang-som">Qaybaha</span>
+                        <span class="lang-eng" style="display: none;">Categories</span>
+                    </h4>
+                    <ul class="footer-links">
+                        <li><a href="{{ url_for('public.category_filter', category_id=1) }}" class="footer-link"><i class="fas fa-heart"></i> <span class="lang-som">Jacayl</span><span class="lang-eng" style="display: none;">Love</span></a></li>
+                        <li><a href="{{ url_for('public.category_filter', category_id=2) }}" class="footer-link"><i class="fas fa-book"></i> <span class="lang-som">Waxbarasho</span><span class="lang-eng" style="display: none;">Education</span></a></li>
+                        <li><a href="{{ url_for('public.category_filter', category_id=3) }}" class="footer-link"><i class="fas fa-crown"></i> <span class="lang-som">Halyeeyo</span><span class="lang-eng" style="display: none;">Legendary</span></a></li>
+                        <li><a href="{{ url_for('public.category_filter', category_id=4) }}" class="footer-link"><i class="fas fa-laugh-squint"></i> <span class="lang-som">Qosol</span><span class="lang-eng" style="display: none;">Funny</span></a></li>
+                        <li><a href="{{ url_for('public.category_filter', category_id=6) }}" class="footer-link"><i class="fas fa-scroll"></i> <span class="lang-som">Qisooyin</span><span class="lang-eng" style="display: none;">Stories</span></a></li>
+                        <li><a href="{{ url_for('public.category_filter', category_id=7) }}" class="footer-link"><i class="fas fa-comments"></i> <span class="lang-som">Maahmaahyo</span><span class="lang-eng" style="display: none;">Proverbs</span></a></li>
+                    </ul>
+                </div>
+
+                <!-- Newsletter -->
+                <div class="footer-col newsletter-col">
+                    <h4 class="footer-title">
+                        <span class="lang-som">Warqabadka</span>
+                        <span class="lang-eng" style="display: none;">Newsletter</span>
+                    </h4>
+                    <p class="newsletter-text">
+                        <span class="lang-som">Ka hel wararkii ugu dambeeyay iyo sheekooyin cusub.</span>
+                        <span class="lang-eng" style="display: none;">Get the latest stories and updates.</span>
+                    </p>
+                    <form class="newsletter-form" id="newsletterForm" action="#" method="post">
+                        <div class="newsletter-input-group">
+                            <input type="email" placeholder="Email" required>
+                            <button type="submit" class="btn-gold btn-small btn-shine">
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </div>
+                    </form>
+                    <div class="footer-social">
+                        <a href="#" aria-label="Twitter" class="social-link"><i class="fab fa-twitter"></i></a>
+                        <a href="#" aria-label="Instagram" class="social-link"><i class="fab fa-instagram"></i></a>
+                        <a href="#" aria-label="Facebook" class="social-link"><i class="fab fa-facebook-f"></i></a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Bar -->
+            <div class="footer-bottom">
+                <div class="bottom-left">
+                    <p class="copyright">
+                        © 2025 Sheekeeye.com – 
+                        <span class="lang-som">Dhaqankaaga, Luqaddaada.</span>
+                        <span class="lang-eng" style="display: none;">Your Culture, Your Language.</span>
+                    </p>
+                    <span class="made-with">Made with <i class="fas fa-heart gold-icon"></i> passion</span>
+                </div>
+                <div class="bottom-right">
+                    <a href="#" class="footer-bottom-link">Privacy Policy</a>
+                    <a href="#" class="footer-bottom-link">Terms</a>
+                </div>
+            </div>
+        </div>
+        <div class="footer-pattern"></div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>
